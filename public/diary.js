@@ -314,12 +314,21 @@ function start(){const d=dayInfo(S.sched[dow(Date.now())]),di=dow(Date.now());
  ${S.session?'':(()=>{const sg=suggestToday();return `<p class="kick">Быстрый старт</p><div class="qt"><button data-a="genq" data-q="body"><b>Только тело</b><small>без инвентаря, дома или во дворе</small></button><button data-a="genq" data-q="band"><b>Резиновые ленты</b><small>только ленты и жгуты</small></button><button data-a="genq" data-q="today" class="wide"><b>Что тренировать сегодня</b><small>дольше всего отдыхали: ${sg.names.join(' и ')}${sg.days[0]===null?'':', '+sg.days[0]+' дн.'}</small></button><button data-a="gen" class="wide"><b>Случайная тренировка</b><small>выбрать мышцы и инвентарь</small></button></div>`})()}
  ${S.session?'':'<button class="schrow" data-a="beginp" data-i="-1"><span class="acc">Свободная тренировка (выбирай по ходу)</span></button>'}`}
 
+function weekStats(rows){return{workouts:rows.length,sets:rows.reduce((n,h)=>n+(h.sets||0),0),volume:Math.round(rows.reduce((n,h)=>n+(h.vol||0),0)),rpe:avgRpe(rows.flatMap(h=>(h.ex||[]).flatMap(x=>x.sets||[])))}}
+function weeklyReport(){
+ const today=day0(Date.now()),start=mon(today),elapsedDays=dow(today)+1,tomorrow=ad(today,1),previousStart=ad(start,-7),previousEnd=ad(previousStart,elapsedDays),currentRows=S.history.filter(h=>h.t>=start&&h.t<tomorrow),previousRows=S.history.filter(h=>h.t>=previousStart&&h.t<previousEnd),current=weekStats(currentRows),previous=weekStats(previousRows),planned=[];
+ for(let i=0;i<=dow(today);i++){const pi=S.sched[i];if(pi>=0&&S.days[pi]&&S.days[pi].items.length)planned.push(ad(start,i))}
+ const completedDays=new Set(currentRows.map(h=>day0(h.t))),plannedDone=planned.filter(t=>completedDays.has(t)).length;
+ const metric=(label,a,b,format)=>`<div><span class="mut">${label}</span><b>${format(a)}</b><small>прошлая неделя: ${format(b)}</small></div>`;
+ const rpe=v=>v===null?'—':String(v);
+ return `<section class="card weekly-report"><div class="rtop"><h2>Недельный отчёт</h2><span class="mut">${dmy(start)} — ${dmy(today)}</span></div><p class="mut" style="margin:0">Сравнение с теми же днями прошлой недели</p><div class="weekly-grid">${metric('Тренировки',current.workouts,previous.workouts,String)}${metric('Подходы',current.sets,previous.sets,String)}${metric('Объём',current.volume,previous.volume,v=>kg(v)+' кг')}${metric('Средний RPE',current.rpe,previous.rpe,rpe)}</div><p class="mut" style="margin:10px 0 0">${planned.length?`По расписанию выполнено ${plannedDone} из ${planned.length} тренировок до сегодня.`:'На эту неделю тренировки не запланированы.'}</p></section>`
+}
 function statsView(){
  const now=Date.now(),m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),mc=S.history.filter(h=>h.t>=m0).length,w30=S.weights.filter(p=>p.t>=now-30*864e5).sort((a,b)=>a.t-b.t),wd=w30.length>1?r1(w30.at(-1).kg-w30[0].kg):null;
  const tile=(l,v)=>`<div class="tile"><span class="mut">${l}</span><b class="num">${v}</b></div>`;
  return `<div class="rtop"><div><h1>Статистика</h1><p class="mut" style="margin:0">Прогресс и история</p></div><button class="ghost" data-a="hist" aria-label="История тренировок">${svgi(IC.hist)}</button></div>
  <div class="tiles">${tile('Тренировки',S.history.length)}${tile('Этот месяц',mc)}${tile('Серия недель',streak())}${tile('Вес 30 дн.',wd===null?'—':(wd>0?'+':'')+kg(wd))}</div>
- ${analytics()}${heat()}
+ ${weeklyReport()}${analytics()}${heat()}
  <div class="card"><div class="sg3" role="group" aria-label="Раздел">${[['bal','Баланс мышц'],['fat','Усталость'],['str','Сила']].map(([v,t])=>`<button data-a="stab" data-v="${v}" class="${sTab===v?'on':''}">${t}</button>`).join('')}</div>${sTab==='bal'?balance():sTab==='fat'?fatigue():strength()}</div>
  ${weightCard(wr,true)}`}
 function heat(){const bd=byDay(),today=day0(Date.now()),st=ad(mon(today),-52*7);let cols='',lastM=-1;
