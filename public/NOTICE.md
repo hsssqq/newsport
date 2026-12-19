@@ -8,12 +8,13 @@
 
 > MIT License. Copyright (c) 2026 Hasan Emir Yıldırım. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Анимации упражнений (папка `g/`, в репозиторий НЕ входит)
-© [Gym visual](https://gymvisual.com). По условиям правообладателя анимации
-можно использовать только лично и некоммерчески. Их нельзя публиковать,
-распространять и выкладывать на общедоступный хостинг. Поэтому в репозитории их
-нет: `scripts/build-media.py` собирает их локально для вашего личного пользования.
-Перед использованием сами прочитайте актуальные условия на сайте Gym visual.
+## Анимации упражнений (архивы `podhod-animations-*.zip`)
+© [Gym visual](https://gymvisual.com). Анимации в этих архивах предназначены
+только для личного некоммерческого использования. Их нельзя публиковать,
+распространять или выкладывать на общедоступный хостинг. Этот репозиторий должен
+оставаться приватным; не публикуйте APK и не передавайте его другим людям.
+GitHub Actions извлекает архивы в `public/g/` только на время сборки; эта папка
+игнорируется Git. Перед использованием проверьте актуальные условия правообладателя.
 
 ## openGym
 Идея экранов вдохновлена приложением openGym (AGPL v3). Код openGym в этот

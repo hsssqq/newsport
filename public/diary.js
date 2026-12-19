@@ -126,8 +126,8 @@ function needGif(gid,pk){if(!gid||GC[gid]||(GP[pk]!==undefined&&GP[pk]!==null))r
 function fillGifs(){document.querySelectorAll('img[data-gid]:not([src])').forEach(im=>{const c=GC[im.dataset.gid];if(c)im.src='data:image/gif;base64,'+c})}
 function failGifs(pk){document.querySelectorAll('img[data-gid]:not([src])').forEach(im=>{if(+im.dataset.pk!==pk)return;const o=im.dataset.oid,r=ANIM[o]?figSvg(o):'<p class="mut">Анимация не загрузилась. <button class="sm" data-a="gifretry">Повторить</button></p>';im.outerHTML=r});startAnim()}
 function gifImg(id){const e=info(id);if(e.gid&&!GC[e.gid]&&GP[e.pk]===false){return ANIM[id]?figSvg(id):'<p class="mut">Анимация не загрузилась. <button class="sm" data-a="gifretry">Повторить</button></p>'}needGif(e.gid,e.pk);const c=GC[e.gid];return `<img class="gif" data-gid="${e.gid}" data-pk="${e.pk}" data-oid="${id}" alt="Анимация: ${esc(e.n)}" ${c?`src="data:image/gif;base64,${c}"`:''}>`}
-const hasVis=id=>!!(MEDIA[id]||id==='bench'||ANIM[id]);
-const visual=id=>MEDIA[id]?`<img src="${MEDIA[id]}" alt="Своё фото">`:id==='bench'?thumb(id):ANIM[id]?figSvg(id):'';
+const hasVis=id=>{const e=info(id);return!!(MEDIA[id]||e.gid||id==='bench'||ANIM[id])};
+const visual=id=>{if(MEDIA[id])return`<img src="${MEDIA[id]}" alt="Своё фото">`;const e=info(id);if(e.gid)return gifImg(id);return id==='bench'?thumb(id):ANIM[id]?figSvg(id):''};
 const figBtn=id=>hasVis(id)?`<button class="fig" data-a="tech" aria-label="Показать технику">${visual(id)}</button>`:'';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let rafOn=false;
 const ease=t=>.5-.5*Math.cos(Math.PI*t),phase=p=>p<.12?0:p<.5?ease((p-.12)/.38):p<.62?1:ease(1-(p-.62)/.38);
