@@ -141,3 +141,7 @@ button.primary{border-radius:14px;font-family:var(--d1);font-size:13px}
 .wtop{background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(8px);border-radius:0 0 16px 16px}
 .row[style*="flex-wrap"]>button{flex:0 0 auto}
 .row.chp>button,.chips button{flex:0 0 auto}
+.favbtn{flex:none;width:40px;min-width:40px;padding:0;border:0;background:transparent;color:var(--mut);font-size:24px;line-height:1}
+.favbtn:hover,.favbtn.on{color:var(--gold)}
+.techhead{margin-bottom:8px}
+.techhead h2{flex:1;min-width:0}

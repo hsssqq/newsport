@@ -23,14 +23,14 @@ const PLANS={
  easy:{sets:2,days:[['legpress','row','chest','plank'],['curlleg','pulldown','goblet','plank']]}
 };
 let mem=true,tab='home',view='today',sheet=null,flash='',dropAsk=false,resetAsk=false,q={exp:null,goal:null,health:null};
-let S={plan:null,goal:3,days:[],sched:null,weights:[],goalKg:0,next:0,rest:90,custom:{},last:{},notes:{},history:[],session:null};
+let S={plan:null,goal:3,days:[],sched:null,weights:[],goalKg:0,next:0,rest:90,custom:{},last:{},notes:{},history:[],session:null,fav:[]};
 try{const r=JSON.parse(localStorage.getItem('podhod2')||'null');if(r)Object.assign(S,r);else{
  S.days=[['Верх тела','bench','pulldown','shoulder','row','lateral','crunch'],['Низ тела','legpress','goblet','curlleg','rdl','plank'],['Всё тело','goblet','dbpress','pulldown','shoulder','crunch']].map(([name,...ids])=>({name,items:ids.map(id=>({id,sets:3}))}));
  S.sched=Array(7).fill(-1);[0,2,4].forEach((x,i)=>S.sched[((new Date().getDay()+6)%7+x)%7]=i);S.plan=1;S.accent='orange';S.theme='light';
  }}catch(e){mem=false}
 function norm(){S.days.forEach((d,i)=>{if(!d.name)d.name='День '+(i+1)});
  if(!Array.isArray(S.sched)||S.sched.length!==7){const n=S.days.length,pat={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4]}[S.goal]||[0,2,4];S.sched=[-1,-1,-1,-1,-1,-1,-1];pat.forEach((d,j)=>{if(n)S.sched[d]=j%n})}
- if(!S.noeq||typeof S.noeq!=='object')S.noeq={};if(!Array.isArray(S.have))S.have=[];if(!S.unit||typeof S.unit!=='object')S.unit={};if(S.timer===undefined)S.timer=true;if(!S.sig)S.sig='both';if(S.remind===undefined)S.remind=null;if(!Array.isArray(S.weights))S.weights=[];S.goalKg=S.goalKg||0}
+ if(!S.noeq||typeof S.noeq!=='object')S.noeq={};if(!Array.isArray(S.have))S.have=[];if(!Array.isArray(S.fav))S.fav=[];if(!S.unit||typeof S.unit!=='object')S.unit={};if(S.timer===undefined)S.timer=true;if(!S.sig)S.sig='both';if(S.remind===undefined)S.remind=null;if(!Array.isArray(S.weights))S.weights=[];S.goalKg=S.goalKg||0}
 norm();applyTheme();try{if(mem)localStorage.setItem("podhod2",JSON.stringify(S))}catch{mem=false}
 const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>1&&m<5?b:c};
 const save=()=>{try{localStorage.setItem('podhod2',JSON.stringify(S))}catch(e){mem=false}};
@@ -142,7 +142,7 @@ ${q.health==='yes'?'<p class="mut">Сначала обсудите нагруз�
 
 // ---------- главная, план, старт, статистика, упражнения ----------
 const DOW=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],DS=['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'],MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
-let sub=null,pi=0,weekOff=0,selDay=null,wr='3M',sPer='30',sTab='bal',lq='',lgrp='',leq='',lmore=40,delAsk=false;
+let sub=null,pi=0,weekOff=0,selDay=null,wr='3M',sPer='30',sTab='bal',lq='',lgrp='',leq='',lmore=40,lfav=false,delAsk=false;
 const ad=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);d.setHours(0,0,0,0);return d.getTime()};
 const day0=t=>ad(t,0),dow=t=>(new Date(t).getDay()+6)%7,mon=t=>ad(t,-dow(t));
 const dmy=t=>{const d=new Date(t);return d.getDate()+' '+MON[d.getMonth()]};
@@ -342,14 +342,18 @@ function strength(){const m={};
 const BEQ={bench:'barbell',legpress:'leverage machine',goblet:'dumbbell',curlleg:'leverage machine',rdl:'dumbbell',lunge:'dumbbell',chest:'leverage machine',dbpress:'dumbbell',pulldown:'cable',row:'cable',shoulder:'dumbbell',lateral:'dumbbell',plank:'body weight',crunch:'body weight'};
 function libItems(){const o=[];Object.keys(LIB).forEach(id=>o.push({id,n:info(id).n,g:info(id).g,eq:BEQ[id]||''}));Object.keys(S.custom).forEach(id=>{const c=S.custom[id];o.push({id,n:c.n,g:c.g,eq:c.eq||'',tg:c.tg})});
  if(XL)XL.forEach(x=>{if(!S.custom['x'+x[0]])o.push({id:'x'+x[0],x:x[0],n:x[7]||x[1],en:x[1],g:BP[x[2]]||'core',eq:x[3],tg:x[4]})});return o}
+const isFav=id=>S.fav.includes(id);
 function libRows(){const t=lq.trim().toLowerCase(),cnt={};S.history.forEach(h=>h.ex.forEach(x=>{cnt[x.n]=(cnt[x.n]||0)+1}));
- const l=libItems().filter(x=>(!lgrp||x.g===lgrp)&&(!leq||x.eq===leq||(leq==='band'&&x.eq==='resistance band'))&&(!t||(x.n+' '+(x.en||'')+' '+(RU_EQ[x.eq]||'')+' '+(RU_TG[x.tg]||'')+' '+G[x.g][0]).toLowerCase().includes(t)));
- let h=l.slice(0,lmore).map(x=>`<div class="lrow"><i class="dot" style="background:${G[x.g][1]}"></i><button class="nm" data-a="libtech" data-id="${x.id}"><span>${esc(x.n)}</span><small class="mut">${G[x.g][0]}${x.eq?' · '+(RU_EQ[x.eq]||x.eq):''}</small></button>${cnt[x.n]?`<span class="cnt" title="раз в тренировках">${cnt[x.n]}</span>`:''}<button class="sm" data-a="libadd" data-id="${x.id}" data-x="${x.x||''}">+ План</button></div>`).join('');
+ const l=libItems().filter(x=>(!lfav||isFav(x.id))&&(!lgrp||x.g===lgrp)&&(!leq||x.eq===leq||(leq==='band'&&x.eq==='resistance band'))&&(!t||(x.n+' '+(x.en||'')+' '+(RU_EQ[x.eq]||'')+' '+(RU_TG[x.tg]||'')+' '+G[x.g][0]).toLowerCase().includes(t)));
+ let h=l.slice(0,lmore).map(x=>{const fav=isFav(x.id);return `<div class="lrow"><i class="dot" style="background:${G[x.g][1]}"></i><button class="nm" data-a="libtech" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><small class="mut">${G[x.g][0]}${x.eq?' · '+(RU_EQ[x.eq]||x.eq):''}</small></button><button class="favbtn ${fav?'on':''}" data-a="fav" data-id="${esc(x.id)}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}" aria-pressed="${fav}" title="${fav?'Убрать из избранного':'В избранное'}">${fav?'★':'☆'}</button>${cnt[x.n]?`<span class="cnt" title="раз в тренировках">${cnt[x.n]}</span>`:''}<button class="sm" data-a="libadd" data-id="${esc(x.id)}" data-x="${x.x||''}">+ План</button></div>`}).join('');
  if(l.length>lmore)h+=`<button data-a="lmore" style="width:100%;margin-top:8px">Показать ещё (${l.length-lmore})</button>`;
- return h||(XL||XLerr?'<p class="mut">Ничего не найдено.</p>':'<p class="mut">Загружаю библиотеку…</p>')}
+ if(h)return h;
+ if(lfav&&!S.fav.length)return '<p class="mut">Нажмите ☆ у упражнения, чтобы добавить его сюда.</p>';
+ return XL||XLerr?'<p class="mut">Ничего не найдено.</p>':'<p class="mut">Загружаю библиотеку…</p>'}
 function libView(){loadXL();const EQ=[['','Любой инвентарь'],['body weight','Свой вес'],['dumbbell','Гантель'],['cable','Блок'],['barbell','Штанга'],['leverage machine','Тренажёр'],['band','Резинка'],['kettlebell','Гиря']];
  return `<h1>Упражнения</h1><p class="mut" id="lcnt" style="margin:0">${XL?XL.length+' упражнений в библиотеке':'Загружаю библиотеку…'}</p>${flash?`<div class="card" style="border-color:var(--ok)">${flash}</div>`:''}
  <input type="search" id="lq" value="${esc(lq)}" placeholder="Поиск: bench, гантели, пресс" aria-label="Поиск упражнения" style="margin:10px 0">
+ <div class="chips"><button data-a="lfav" class="sm ${lfav?'sel':''}" aria-pressed="${lfav}">★ Избранное (${S.fav.length})</button></div>
  <div class="chips">${[['','Все'],...Object.entries(G).map(([k,v])=>[k,v[0]])].map(([k,t])=>`<button data-a="lg" data-v="${k}" class="sm ${lgrp===k?'sel':''}" aria-pressed="${lgrp===k}">${t}</button>`).join('')}</div>
  <div class="chips">${EQ.map(([k,t])=>`<button data-a="le" data-v="${k}" class="sm ${leq===k?'sel':''}" aria-pressed="${leq===k}">${t}</button>`).join('')}</div>
  <button class="schrow" data-a="mkcustom"><span><b>Создать своё упражнение</b><small class="mut" style="display:block">название и группа мышц</small></span><span aria-hidden="true">+</span></button>
@@ -447,7 +451,7 @@ function renderSheet(foc=true){
  if(!sheet){sh.hidden=true;sh.innerHTML='';return}
  let h='';
  if(sheet.t==='maphelp')h=`<h2>Карта мышц</h2><p>Цвет показывает относительное количество запланированных подходов на группу. Чем насыщеннее оттенок, тем больше подходов. Нажмите на выделенную область или название группы, чтобы увидеть упражнения.</p><button class="main" data-a="close">Понятно</button>`;
- else if(sheet.t==='tech'){const e=info(sheet.id);h=`<h2>${esc(e.n)}</h2>${hasVis(sheet.id)?`<div class="vis">${visual(sheet.id)}</div>`:''}${Array.isArray(e.t)?`<ol class="tech">${e.t.map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:e.t?`<p>${e.t}</p>`:'<p class="mut">Описания нет. Можно прикрепить своё фото или GIF.</p>'}${e.m.length?`<p class="kick">Частые ошибки</p><ul class="tech">${e.m.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}
+ else if(sheet.t==='tech'){const e=info(sheet.id),fav=isFav(sheet.id);h=`<div class="line techhead"><h2>${esc(e.n)}</h2><button class="favbtn ${fav?'on':''}" data-a="fav" data-id="${esc(sheet.id)}" aria-label="${fav?'Убрать из избранного':'Добавить в избранное'}" aria-pressed="${fav}">${fav?'★':'☆'}</button></div>${hasVis(sheet.id)?`<div class="vis">${visual(sheet.id)}</div>`:''}${Array.isArray(e.t)?`<ol class="tech">${e.t.map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`:e.t?`<p>${e.t}</p>`:'<p class="mut">Описания нет. Можно прикрепить своё фото или GIF.</p>'}${e.m.length?`<p class="kick">Частые ошибки</p><ul class="tech">${e.m.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}
  <p class="kick">Своё фото или GIF</p><p class="mut">Файл остаётся только в этом браузере и не входит в резервную копию.</p>
  <div class="row"><label class="filebtn">Выбрать файл<input type="file" id="mf" class="vh" accept="image/*"></label>${MEDIA[sheet.id]?'<button data-a="mdel">Убрать файл</button>':''}</div><p id="mmsg" class="err" role="alert"></p>
  <button class="main" data-a="close">Понятно</button>`}
@@ -495,8 +499,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet){sheet=null;r
 document.addEventListener('click',e=>{
  if(e.target===sh&&sheet){sheet=null;renderSheet();return}
  const b=e.target.closest('[data-a]');if(!b)return;const A=b.dataset.a,d=b.dataset,s=S.session,x=s&&s.items[s.i-1];
- if(A==='copy'||A==='copylib'||A==='csv'){const t=A==='csv'?csvLog():A==='copy'?JSON.stringify(S):JSON.stringify({kind:'lib',custom:S.custom,last:S.last,days:S.days.map(d=>({name:d.name,items:d.items,warm:d.warm||[]}))}),m=$('#bk');const show=()=>{m.value=t;m.select()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>{$('#bkmsg').textContent='Скопировано'},show):show();return}
- if(A==='restore'){try{const r=JSON.parse($('#bk').value);if(!Array.isArray(r.days)||!r.days.length)throw 0;if(r.kind==='lib'){const names=new Set(S.days.map(d=>d.name));Object.keys(r.custom||{}).forEach(k=>{if(!S.custom[k])S.custom[k]=r.custom[k]});Object.keys(r.last||{}).forEach(k=>{if(!S.last[k])S.last[k]=r.last[k]});r.days.forEach(d=>{let n=d.name,i=2;while(names.has(n))n=d.name+' ('+i++ +')';names.add(n);S.days.push({name:n,items:d.items||[],warm:d.warm||[]})});norm();flash='Добавлено: программ '+r.days.length+', упражнений '+Object.keys(r.custom||{}).length+'.'}else{if(!Array.isArray(r.history)||!r.days.every(d=>Array.isArray(d.items))||!r.history.every(h=>Array.isArray(h.ex))||![2,3,4,5].includes(r.goal))throw 0;S=Object.assign(S,r);norm();applyTheme();sub=null;tab='home';flash='Данные восстановлены.'}$('#bkmsg').textContent=''}catch(er){$('#bkmsg').textContent='Не получилось прочитать копию. Вставьте текст целиком.';return}}
+ if(A==='copy'||A==='copylib'||A==='csv'){const t=A==='csv'?csvLog():A==='copy'?JSON.stringify(S):JSON.stringify({kind:'lib',custom:S.custom,last:S.last,fav:S.fav,days:S.days.map(d=>({name:d.name,items:d.items,warm:d.warm||[]}))}),m=$('#bk');const show=()=>{m.value=t;m.select()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>{$('#bkmsg').textContent='Скопировано'},show):show();return}
+ if(A==='restore'){try{const r=JSON.parse($('#bk').value);if(!Array.isArray(r.days)||!r.days.length)throw 0;if(r.kind==='lib'){const names=new Set(S.days.map(d=>d.name));Object.keys(r.custom||{}).forEach(k=>{if(!S.custom[k])S.custom[k]=r.custom[k]});Object.keys(r.last||{}).forEach(k=>{if(!S.last[k])S.last[k]=r.last[k]});(r.fav||[]).forEach(id=>{if(typeof id==='string'&&!S.fav.includes(id))S.fav.push(id)});r.days.forEach(d=>{let n=d.name,i=2;while(names.has(n))n=d.name+' ('+i++ +')';names.add(n);S.days.push({name:n,items:d.items||[],warm:d.warm||[]})});norm();flash='Добавлено: программ '+r.days.length+', упражнений '+Object.keys(r.custom||{}).length+'.'}else{if(!Array.isArray(r.history)||!r.days.every(d=>Array.isArray(d.items))||!r.history.every(h=>Array.isArray(h.ex))||![2,3,4,5].includes(r.goal))throw 0;S=Object.assign(S,r);norm();applyTheme();sub=null;tab='home';flash='Данные восстановлены.'}$('#bkmsg').textContent=''}catch(er){$('#bkmsg').textContent='Не получилось прочитать копию. Вставьте текст целиком.';return}}
  if(A==='create'){const n=$('#cn').value.trim();if(!n){$('#cerr').textContent='Введите название упражнения.';return}
   const id='c'+Date.now(),bw=$('#cb').checked,c={n,g:$('#cg').value,w:bw?0:Math.max(0,+$('#cw').value||0),r:Math.max(1,Math.round(+$('#cr').value)||10),bw},sets=Math.min(10,Math.max(1,Math.round(+$('#cs').value)||3));
   S.custom[id]=c;const keep=$('#cp')&&$('#cp').checked;
@@ -569,6 +573,8 @@ document.addEventListener('click',e=>{
  case 'wrange':wr=d.v;break;
  case 'stab':sTab=d.v;break;
  case 'sper':sPer=d.v;break;
+ case 'fav':{const i=S.fav.indexOf(d.id);if(i<0)S.fav.push(d.id);else S.fav.splice(i,1);break}
+ case 'lfav':lfav=!lfav;lmore=40;break;
  case 'lg':lgrp=d.v;lmore=40;break;
  case 'le':leq=d.v;lmore=40;break;
  case 'lmore':lmore+=40;break;
