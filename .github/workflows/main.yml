@@ -17,6 +17,8 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v4.0.4
       - run: npm ci
+      - name: Prepare personal exercise animations
+        run: python3 scripts/prepare-animations.py
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
